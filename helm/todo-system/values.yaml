@@ -91,3 +91,30 @@ postgres:
   resources:
     requests: { cpu: 100m, memory: 128Mi }
     limits: { memory: 512Mi }
+
+# Optional local monitoring. Enable with ../environments/monitoring.yaml and
+# pass the canonical dashboard JSON using --set-file monitoring.grafana.dashboard=...
+monitoring:
+  enabled: false
+  scrapeInterval: 15s
+  retention: 24h
+  storage:
+    size: 1Gi
+    storageClass: ""
+  prometheus:
+    image:
+      repository: prom/prometheus
+      tag: v3.13.5
+      digest: ""
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { memory: 512Mi }
+  grafana:
+    image:
+      repository: grafana/grafana
+      tag: 13.3.1
+      digest: ""
+    dashboard: ""
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 512Mi }

@@ -30,6 +30,10 @@ spec:
           wget -qO- "$FRONTEND/healthz"
           wget -qO- "$FRONTEND/api/todos" >/dev/null && echo "todo API ok"
           wget -qO- "$FRONTEND/api/activity" >/dev/null && echo "activity API ok"
+          {{- if .Values.monitoring.enabled }}
+          wget -qO- "http://{{ include "todo-system.componentName" (dict "root" . "component" "prometheus") }}:9090/-/ready" >/dev/null && echo "prometheus ready"
+          wget -qO- "http://{{ include "todo-system.componentName" (dict "root" . "component" "grafana") }}:3000/api/health" >/dev/null && echo "grafana healthy"
+          {{- end }}
       resources:
         requests: { cpu: 10m, memory: 16Mi }
         limits: { memory: 32Mi }

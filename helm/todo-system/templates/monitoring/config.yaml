@@ -1,0 +1,65 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "todo-system.componentName" (dict "root" . "component" "monitoring") }}
+  labels:
+    {{- include "todo-system.labels" . | nindent 4 }}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: {{ .Values.monitoring.scrapeInterval }}
+    scrape_configs:
+      - job_name: application-pods
+        metrics_path: /actuator/prometheus
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [{{ .Release.Namespace | quote }}]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_instance]
+            action: keep
+            regex: {{ .Release.Name | regexQuoteMeta | quote }}
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: todo-service|activity-service
+          - source_labels: [__meta_kubernetes_pod_container_port_name]
+            action: keep
+            regex: http
+          - source_labels: [__meta_kubernetes_pod_ready]
+            action: keep
+            regex: "true"
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            target_label: job
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+  datasource.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: TODO Prometheus
+        uid: todo-prometheus
+        type: prometheus
+        access: proxy
+        url: http://{{ include "todo-system.componentName" (dict "root" . "component" "prometheus") }}:9090
+        editable: false
+        jsonData:
+          timeInterval: {{ .Values.monitoring.scrapeInterval }}
+  provider.yaml: |
+    apiVersion: 1
+    providers:
+      - name: todo-system
+        orgId: 1
+        folder: TODO System
+        folderUid: todo-system
+        type: file
+        disableDeletion: true
+        allowUiUpdates: false
+        updateIntervalSeconds: 30
+        options:
+          path: /etc/grafana/dashboards
+  dashboard.json: |
+    {{- $dashboard := required "Pass --set-file monitoring.grafana.dashboard=monitoring/grafana/dashboards/todo-system-monitoring.json when monitoring.enabled=true" .Values.monitoring.grafana.dashboard | mustFromJson }}
+    {{- $dashboard | toPrettyJson | nindent 4 }}
+{{- end }}

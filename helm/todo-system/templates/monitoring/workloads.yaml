@@ -1,0 +1,134 @@
+{{- if .Values.monitoring.enabled }}
+{{- $root := . }}
+{{- range $component := list "prometheus" "grafana" }}
+{{- $settings := index $root.Values.monitoring $component }}
+{{- $name := include "todo-system.componentName" (dict "root" $root "component" $component) }}
+{{- $port := ternary 9090 3000 (eq $component "prometheus") }}
+{{- $uid := ternary 65534 472 (eq $component "prometheus") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" $root "component" $component) | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ $port }}
+      targetPort: http
+  selector:
+    {{- include "todo-system.selectorLabels" (dict "root" $root "component" $component) | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" $root "component" $component "image" $settings.image) | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "todo-system.selectorLabels" (dict "root" $root "component" $component) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "todo-system.componentLabels" (dict "root" $root "component" $component "image" $settings.image) | nindent 8 }}
+      annotations:
+        checksum/monitoring-config: {{ include (print $root.Template.BasePath "/monitoring/config.yaml") $root | sha256sum }}
+    spec:
+      {{- if eq $component "prometheus" }}
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: true
+      {{- else }}
+      automountServiceAccountToken: false
+      {{- end }}
+      securityContext:
+        {{- include "todo-system.podSecurityContext" $root | nindent 8 }}
+        runAsUser: {{ $uid }}
+        runAsGroup: {{ $uid }}
+        fsGroup: {{ $uid }}
+      {{- with $root.Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $component }}
+          image: {{ include "todo-system.image" (dict "root" $root "image" $settings.image) | quote }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          securityContext:
+            {{- include "todo-system.containerSecurityContext" $root | nindent 12 }}
+          {{- if eq $component "prometheus" }}
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time={{ $root.Values.monitoring.retention }}
+            - --storage.tsdb.retention.size=512MB
+          {{- else }}
+          env:
+            - name: GF_PLUGINS_PREINSTALL_DISABLED
+              value: "true"
+            - name: GF_PLUGINS_PREINSTALL_AUTO_UPDATE
+              value: "false"
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ $port }}
+          startupProbe:
+            httpGet:
+              path: {{ ternary "/-/ready" "/api/health" (eq $component "prometheus") }}
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: {{ ternary "/-/ready" "/api/health" (eq $component "prometheus") }}
+              port: http
+          livenessProbe:
+            httpGet:
+              path: {{ ternary "/-/healthy" "/api/health" (eq $component "prometheus") }}
+              port: http
+          resources:
+            {{- toYaml $settings.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ ternary "/prometheus" "/var/lib/grafana" (eq $component "prometheus") }}
+            {{- if eq $component "prometheus" }}
+            - name: config
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+              readOnly: true
+            {{- else }}
+            - name: config
+              mountPath: /etc/grafana/provisioning/datasources/prometheus.yaml
+              subPath: datasource.yaml
+              readOnly: true
+            - name: config
+              mountPath: /etc/grafana/provisioning/dashboards/todo-system.yaml
+              subPath: provider.yaml
+              readOnly: true
+            - name: config
+              mountPath: /etc/grafana/dashboards/todo-system-monitoring.json
+              subPath: dashboard.json
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "todo-system.componentName" (dict "root" $root "component" "monitoring") }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with $root.Values.monitoring.storage.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $root.Values.monitoring.storage.size }}
+{{- end }}
+{{- end }}

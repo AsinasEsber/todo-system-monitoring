@@ -1,0 +1,3 @@
+# Monitoring remains optional for the application baseline.
+monitoring:
+  enabled: true

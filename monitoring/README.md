@@ -1,5 +1,7 @@
 # Local monitoring
 
+For the Helm-based deployment, see [Kubernetes monitoring](KUBERNETES.md).
+
 This Compose setup is for local development. The course project still requires
 deployment on Kubernetes using Helm; this setup does not satisfy that requirement.
 

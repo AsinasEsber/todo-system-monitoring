@@ -68,7 +68,15 @@ credentials to a values file.
 
 ## Known limitations
 
+Optional Prometheus/Grafana monitoring is available through `monitoring.enabled`.
+See [Kubernetes monitoring](../../monitoring/KUBERNETES.md) for dashboard input,
+deployment commands, local access, discovery permissions and storage limits.
+
 - Postgres is a single instance without backups; NATS is core NATS without persistence. Both are replaceable via
   `postgres.enabled=false` / `nats.enabled=false`.
 - No Ingress or Gateway API resource; the kind setup uses a NodePort.
 - The Postgres init script is duplicated in `infra/postgres/init/` for Docker Compose; keep both in sync.
+- StatefulSet PVC template labels cannot change on upgrade. Helm preserves an
+  existing Postgres template's labels using `lookup`; new installations use
+  stable labels without the chart version. This avoids replacing the database
+  when the chart version changes.

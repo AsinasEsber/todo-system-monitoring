@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: todo-system
+    orgId: 1
+    folder: TODO System
+    folderUid: todo-system
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

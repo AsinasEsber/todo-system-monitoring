@@ -1,0 +1,18 @@
+{{- $frontend := include "todo-system.componentName" (dict "root" . "component" "frontend") -}}
+TODO system {{ .Chart.AppVersion }} — release "{{ .Release.Name }}", revision {{ .Release.Revision }}, namespace "{{ .Release.Namespace }}".
+
+Status:
+  helm status {{ .Release.Name }} -n {{ .Release.Namespace }}
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+Open the frontend:
+{{- if eq .Values.frontend.service.type "NodePort" }}
+  NodePort {{ .Values.frontend.service.nodePort | default "(assigned by Kubernetes)" }} on any node.
+  kind lecture cluster: http://localhost:8080
+{{- else }}
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ $frontend }} 8080:{{ .Values.frontend.service.port }}
+  then http://localhost:8080
+{{- end }}
+
+Check the deployed system:
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

@@ -1,0 +1,8 @@
+# Accepted Trivy findings for this image. Read by the image job in simple-cicd.yaml.
+# Every entry needs a reason and an expiry date; an expired entry fails the gate again.
+#
+# vulnerabilities:
+#   - id: CVE-2026-00000
+#     statement: Not reachable, module not compiled in. Re-check with next base image.
+#     expired_at: 2027-01-31
+vulnerabilities: []

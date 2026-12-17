@@ -1,0 +1,72 @@
+{{- $component := "frontend" }}
+{{- $values := .Values.frontend }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "todo-system.componentName" (dict "root" . "component" $component) }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" . "component" $component "image" $values.image) | nindent 4 }}
+spec:
+  replicas: {{ $values.replicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "todo-system.selectorLabels" (dict "root" . "component" $component) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "todo-system.componentLabels" (dict "root" . "component" $component "image" $values.image) | nindent 8 }}
+      {{- with $values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "todo-system.podSecurityContext" . | nindent 8 }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $component }}
+          image: {{ include "todo-system.image" (dict "root" . "image" $values.image) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "todo-system.containerSecurityContext" . | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: APP_VERSION
+              value: {{ include "todo-system.imageVersion" (dict "root" . "image" $values.image) | quote }}
+            # nginx resolves these per request via the Pod's DNS server (/etc/resolv.conf).
+            - name: TODO_SERVICE_URL
+              value: {{ include "todo-system.serviceUrl" (dict "root" . "component" "todo-service") | quote }}
+            - name: ACTIVITY_SERVICE_URL
+              value: {{ include "todo-system.serviceUrl" (dict "root" . "component" "activity-service") | quote }}
+            {{- with $values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          resources:
+            {{- toYaml $values.resources | nindent 12 }}

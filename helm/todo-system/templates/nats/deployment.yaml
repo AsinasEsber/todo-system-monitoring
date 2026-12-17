@@ -1,0 +1,53 @@
+{{- if .Values.nats.enabled }}
+{{- $component := "nats" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "todo-system.componentName" (dict "root" . "component" $component) }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" . "component" $component "image" .Values.nats.image) | nindent 4 }}
+spec:
+  replicas: 1   # core NATS without clustering; in-flight messages are lost on restart
+  selector:
+    matchLabels:
+      {{- include "todo-system.selectorLabels" (dict "root" . "component" $component) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "todo-system.componentLabels" (dict "root" . "component" $component "image" .Values.nats.image) | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "todo-system.podSecurityContext" . | nindent 8 }}
+        runAsUser: 1000
+        runAsGroup: 1000
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: nats
+          image: {{ include "todo-system.image" (dict "root" . "image" .Values.nats.image) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "todo-system.containerSecurityContext" . | nindent 12 }}
+          args: ["--http_port", "8222"]
+          ports:
+            - name: client
+              containerPort: 4222
+            - name: monitoring
+              containerPort: 8222
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: monitoring
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: monitoring
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.nats.resources | nindent 12 }}
+{{- end }}

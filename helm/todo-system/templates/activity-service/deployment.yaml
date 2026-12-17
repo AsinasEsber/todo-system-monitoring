@@ -1,0 +1,89 @@
+{{- $component := "activity-service" }}
+{{- $values := .Values.activityService }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "todo-system.componentName" (dict "root" . "component" $component) }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" . "component" $component "image" $values.image) | nindent 4 }}
+spec:
+  replicas: {{ $values.replicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0   # keep every ready replica until its replacement is ready
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "todo-system.selectorLabels" (dict "root" . "component" $component) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "todo-system.componentLabels" (dict "root" . "component" $component "image" $values.image) | nindent 8 }}
+      annotations:
+        {{- include "todo-system.secretChecksum" . | nindent 8 }}
+        {{- with $values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- include "todo-system.podSecurityContext" . | nindent 8 }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $component }}
+          image: {{ include "todo-system.image" (dict "root" . "image" $values.image) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "todo-system.containerSecurityContext" . | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DB_URL
+              value: jdbc:postgresql://{{ include "todo-system.postgresAddress" . }}/activity
+            - name: DB_USER
+              value: activity
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "todo-system.databaseSecret" . }}
+                  key: activity-password
+            - name: NATS_URL
+              value: {{ include "todo-system.natsUrl" . | quote }}
+            - name: APP_VERSION
+              value: {{ include "todo-system.imageVersion" (dict "root" . "image" $values.image) | quote }}
+            {{- with $values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          # Startup: give the JVM up to 60 s before liveness applies.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          # Readiness: receive Service traffic only when ready (database reachable).
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+          # Liveness: restart a stuck process.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              # Let endpoint removal propagate before the graceful shutdown starts.
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          resources:
+            {{- toYaml $values.resources | nindent 12 }}

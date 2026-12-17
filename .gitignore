@@ -1,0 +1,14 @@
+build/
+.gradle/
+node_modules/
+dist/
+*.iml
+.idea/
+.env
+build-stamp.txt
+.DS_Store
+
+# Local editor output and packaged charts
+.vscode/
+services/*/bin/
+*.tgz

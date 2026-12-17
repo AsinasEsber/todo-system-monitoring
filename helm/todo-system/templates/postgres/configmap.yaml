@@ -1,0 +1,20 @@
+{{- if .Values.postgres.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "todo-system.componentName" (dict "root" . "component" "postgres-init") }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" . "component" "postgres") | nindent 4 }}
+data:
+  # Same script as infra/postgres/init (Docker Compose). Runs only on an empty data directory:
+  # changing passwords in values later does not change existing database users.
+  01-create-databases.sh: |
+    #!/bin/sh
+    set -eu
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
+      CREATE USER todo WITH PASSWORD '${TODO_DB_PASSWORD}';
+      CREATE DATABASE todo OWNER todo;
+      CREATE USER activity WITH PASSWORD '${ACTIVITY_DB_PASSWORD}';
+      CREATE DATABASE activity OWNER activity;
+    EOSQL
+{{- end }}

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "todo-system.componentName" (dict "root" . "component" "activity-service") }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" . "component" "activity-service") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "todo-system.selectorLabels" (dict "root" . "component" "activity-service") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

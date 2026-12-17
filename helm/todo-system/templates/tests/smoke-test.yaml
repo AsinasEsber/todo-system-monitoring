@@ -1,0 +1,35 @@
+{{- /* Run with `helm test <release>`. Reuses the frontend image (busybox wget) so no extra image is pulled. */}}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "todo-system.componentName" (dict "root" . "component" "smoke-test") }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" . "component" "smoke-test") | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    {{- include "todo-system.podSecurityContext" . | nindent 4 }}
+  containers:
+    - name: smoke-test
+      image: {{ include "todo-system.image" (dict "root" . "image" .Values.frontend.image) | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      securityContext:
+        {{- include "todo-system.containerSecurityContext" . | nindent 8 }}
+      env:
+        - name: FRONTEND
+          value: {{ printf "http://%s:%v" (include "todo-system.componentName" (dict "root" . "component" "frontend")) .Values.frontend.service.port | quote }}
+      command:
+        - sh
+        - -ec
+        - |
+          # The full request path: frontend -> todo-service/activity-service -> Postgres.
+          wget -qO- "$FRONTEND/healthz"
+          wget -qO- "$FRONTEND/api/todos" >/dev/null && echo "todo API ok"
+          wget -qO- "$FRONTEND/api/activity" >/dev/null && echo "activity API ok"
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits: { memory: 32Mi }

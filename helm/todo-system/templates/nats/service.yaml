@@ -1,0 +1,19 @@
+{{- if .Values.nats.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "todo-system.componentName" (dict "root" . "component" "nats") }}
+  labels:
+    {{- include "todo-system.componentLabels" (dict "root" . "component" "nats") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "todo-system.selectorLabels" (dict "root" . "component" "nats") | nindent 4 }}
+  ports:
+    - name: client
+      port: 4222
+      targetPort: client
+    - name: monitoring
+      port: 8222
+      targetPort: monitoring
+{{- end }}

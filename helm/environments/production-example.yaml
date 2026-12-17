@@ -1,0 +1,41 @@
+# Illustrative production-style overrides; compare with kind.yaml:
+#   helm template todo-system ./helm/todo-system -f ./helm/environments/production-example.yaml
+# Not deployable as-is: images must exist in the registry and the Secret must be created first:
+#   kubectl -n todo create secret generic todo-system-database-credentials \
+#     --from-literal=postgres-password=... --from-literal=todo-password=... --from-literal=activity-password=...
+
+image:
+  pullPolicy: IfNotPresent
+
+frontend:
+  replicas: 3
+  image:
+    repository: ghcr.io/your-org/todo-system-frontend
+    # Pin the exact image the pipeline tested; a digest cannot be moved like a tag.
+    # digest: sha256:...
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+todoService:
+  replicas: 3
+  image:
+    repository: ghcr.io/your-org/todo-system-todo-service
+  resources:
+    requests: { cpu: 250m, memory: 384Mi }
+    limits: { cpu: "2", memory: 768Mi }
+
+activityService:
+  replicas: 2
+  image:
+    repository: ghcr.io/your-org/todo-system-activity-service
+
+postgres:
+  auth:
+    existingSecret: todo-system-database-credentials
+  persistence:
+    size: 20Gi
+    storageClass: ""   # cluster default, e.g. managed-csi on AKS
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { memory: 2Gi }

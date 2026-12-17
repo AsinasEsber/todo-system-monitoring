@@ -1,0 +1,5 @@
+# Provider downloads and state never go into Git. The lock file does (.terraform.lock.hcl).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

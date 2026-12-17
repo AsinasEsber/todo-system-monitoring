@@ -1,0 +1,93 @@
+# Defaults for every environment. Keep environment-specific settings in ../environments/*.yaml.
+# The structure is validated by values.schema.json: unknown keys (typos) are rejected.
+
+nameOverride: ""
+fullnameOverride: ""
+# Kubernetes DNS domain; nginx needs fully qualified Service names.
+clusterDomain: cluster.local
+
+image:
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+frontend:
+  replicas: 2
+  image:
+    repository: todo-system/frontend
+    tag: ""            # empty = Chart appVersion
+    digest: ""         # sha256:...; takes precedence over tag
+  service:
+    type: ClusterIP    # NodePort for kind, see ../environments/kind.yaml
+    port: 8080
+    nodePort: null
+  podAnnotations: {}   # extension point, e.g. service mesh or Dapr annotations
+  extraEnv: []         # extension point, e.g. OpenTelemetry settings
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+todoService:
+  replicas: 2
+  image:
+    repository: todo-system/todo-service
+    tag: ""
+    digest: ""
+  # Fault injection for resilience experiments (see lecture 06). Only /api/** is affected.
+  chaos:
+    failureRate: 0     # 0..1, share of requests answered with 503
+    latencyMs: 0
+  podAnnotations: {}
+  extraEnv: []
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
+activityService:
+  replicas: 2
+  image:
+    repository: todo-system/activity-service
+    tag: ""
+    digest: ""
+  podAnnotations: {}
+  extraEnv: []
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { cpu: "1", memory: 512Mi }
+
+nats:
+  # false = use an existing broker (e.g. a NATS JetStream cluster) via externalUrl.
+  enabled: true
+  externalUrl: ""      # e.g. nats://nats.messaging.svc:4222
+  image:
+    repository: nats
+    tag: 2.11-alpine
+    digest: ""
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+postgres:
+  # false = use an existing server (e.g. CloudNativePG). It must provide the databases and users
+  # todo and activity with the passwords from the database Secret.
+  enabled: true
+  external:
+    host: ""
+    port: 5432
+  image:
+    repository: postgres
+    tag: 17-alpine
+    digest: ""
+  auth:
+    # Real environments: create the Secret outside Helm (keys postgres-password, todo-password,
+    # activity-password) and set its name here. The passwords below are disposable demo values.
+    existingSecret: ""
+    postgresPassword: postgres
+    todoPassword: todo
+    activityPassword: activity
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: ""   # empty = cluster default
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }

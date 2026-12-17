@@ -1,0 +1,6 @@
+# Local lecture cluster (kind, see scripts/07-kubernetes).
+# kind maps the node port 30080 to http://localhost:8080 (infra/kind/kind-config.yaml).
+frontend:
+  service:
+    type: NodePort
+    nodePort: 30080

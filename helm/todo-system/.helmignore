@@ -1,0 +1,7 @@
+.DS_Store
+.git/
+*.tgz
+*.tmp
+*.swp
+.idea/
+.vscode/

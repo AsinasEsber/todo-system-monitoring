@@ -8,5 +8,14 @@ services:
       - prometheus_data:/prometheus
     networks: [backend]
 
+  grafana:
+    image: grafana/grafana:13.3.1
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks: [backend]
+
 volumes:
   prometheus_data:
+  grafana_data:

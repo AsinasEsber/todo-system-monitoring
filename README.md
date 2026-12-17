@@ -44,6 +44,12 @@ Find a service's ephemeral host port: `docker compose port todo-service 8080`.
   parallel Gradle builds plus two JVMs; builds then die with exit 137.
 - Keep the repo under `$HOME`: Colima only mounts the home directory into the VM, and Compose bind-mounts `infra/`.
 
+## Local monitoring
+
+See [local monitoring](monitoring/README.md) for the Prometheus/Grafana Compose
+setup and the provisioned dashboard. Kubernetes and Helm deployment remains
+required for the course project.
+
 ## Maintainer: generated files
 
 `./scripts/bootstrap.sh` regenerates the Gradle wrappers and `package-lock.json` (in containers). Run it after

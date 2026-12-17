@@ -108,6 +108,24 @@ capabilities:
 {{- end }}
 
 {{/*
+PVC template labels are immutable. Older charts included helm.sh/chart here,
+so preserve those labels on upgrades. New installations use stable selectors.
+*/}}
+{{- define "todo-system.postgresClaimLabels" -}}
+{{- $name := include "todo-system.componentName" (dict "root" . "component" "postgres") }}
+{{- $existing := lookup "apps/v1" "StatefulSet" .Release.Namespace $name }}
+{{- if $existing }}
+{{- range $existing.spec.volumeClaimTemplates }}
+{{- if eq .metadata.name "data" }}
+{{- default dict .metadata.labels | toYaml }}
+{{- end }}
+{{- end }}
+{{- else }}
+{{- include "todo-system.selectorLabels" (dict "root" . "component" "postgres") }}
+{{- end }}
+{{- end }}
+
+{{/*
 Pod annotation that changes whenever the chart-managed database Secret changes. Env vars from Secrets
 are read only at container start, so a changed Secret needs new Pods. Empty when existingSecret is used.
 */}}

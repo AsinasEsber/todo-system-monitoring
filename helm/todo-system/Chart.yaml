@@ -3,7 +3,7 @@ name: todo-system
 description: The distributed TODO system used throughout the lecture
 type: application
 # Chart version: bump on every chart change (templates, defaults). Semantic versioning.
-version: 0.1.0
+version: 0.1.1
 # Application version: default image tag of frontend, todo-service and activity-service.
 appVersion: "0.1.0"
 kubeVersion: ">=1.28.0-0"

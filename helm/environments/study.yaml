@@ -1,0 +1,4 @@
+# Use a separately built frontend so old Compose images remain untouched.
+frontend:
+  image:
+    tag: 0.1.0-study.1

@@ -12,3 +12,5 @@ build-stamp.txt
 .vscode/
 services/*/bin/
 *.tgz
+__pycache__/
+*.py[cod]

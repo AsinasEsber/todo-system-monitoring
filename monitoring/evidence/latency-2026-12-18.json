@@ -1,0 +1,74 @@
+{
+  "started_at": "2026-12-18T00:12:37.442801+00:00",
+  "latency_ms": 300,
+  "delayed_measurement_s": 120,
+  "traffic": "2 GET/s, no task mutations",
+  "phases": [
+    {
+      "phase": "before",
+      "duration_s": 75,
+      "successful_gets": 150,
+      "http_errors": [],
+      "served_by": {
+        "todo-system-todo-service-674867bc8f-mlptx": 78,
+        "todo-system-todo-service-674867bc8f-rkl6q": 72
+      },
+      "client_mean_ms": 6.131578326409605,
+      "client_median_ms": 5.899334499190445,
+      "prometheus_mean_ms": 3.0892160471698085,
+      "finished_at": "2026-12-18T00:13:52.450153+00:00"
+    },
+    {
+      "phase": "delay",
+      "duration_s": 120,
+      "successful_gets": 240,
+      "http_errors": [],
+      "served_by": {
+        "todo-system-todo-service-674867bc8f-mlptx": 2,
+        "todo-system-todo-service-86444894c4-qrqvg": 124,
+        "todo-system-todo-service-86444894c4-2ftgh": 114
+      },
+      "client_mean_ms": 308.4566985458271,
+      "client_median_ms": 308.2651040003839,
+      "prometheus_mean_ms": 304.88594063333335,
+      "finished_at": "2026-12-18T00:16:13.835331+00:00"
+    },
+    {
+      "phase": "recovery",
+      "duration_s": 75,
+      "successful_gets": 150,
+      "http_errors": [],
+      "served_by": {
+        "todo-system-todo-service-674867bc8f-xq9wj": 67,
+        "todo-system-todo-service-674867bc8f-cmxl7": 83
+      },
+      "client_mean_ms": 10.475516873411834,
+      "client_median_ms": 6.776677499146899,
+      "prometheus_mean_ms": 3.780173580357143,
+      "finished_at": "2026-12-18T00:17:50.055733+00:00"
+    }
+  ],
+  "delay_ready_at": "2026-12-18T00:14:13.563616+00:00",
+  "delay_reset_verified_at": "2026-12-18T00:16:35.051519+00:00",
+  "completed": true,
+  "finished_at": "2026-12-18T00:17:50.212739+00:00",
+  "verification": {
+    "helm_latency_ms": 0,
+    "helm_failure_rate": 0,
+    "active_todo_pods_at_zero": 2
+  },
+  "method": {
+    "server_metric_window": "1m",
+    "server_metric": "rate(duration sum) / rate(request count), UP todo-service Pods only, converted to ms",
+    "client_metric": "wall-clock GET duration including nginx/network/connection overhead",
+    "target_gets_per_second": 2,
+    "application": "http://localhost:8081",
+    "prometheus": "http://localhost:9091"
+  },
+  "limitations": [
+    "Local low-load demo, not a capacity benchmark.",
+    "Two of the 240 delay-phase requests reached an old Pod immediately after readiness; routing propagation is part of the observed client timings.",
+    "The two-minute delay measurement excludes the rolling-update time to apply and remove the setting.",
+    "Recovery client mean includes warm-up/scheduling variation; resetting latency does not guarantee identical timings."
+  ]
+}

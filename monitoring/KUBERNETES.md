@@ -75,4 +75,6 @@ Grafana's plugin preinstallation and automatic startup updates are disabled;
 existing plugins in an already initialized PVC are retained.
 
 This adds resource use and components to maintain, without high availability,
-Alertmanager or alert rules. The before/after demo and `PROJECT.md` remain to do.
+Alertmanager or alert rules. See [the latency demo](LATENCY-DEMO.md) and
+[PROJECT.md](../PROJECT.md) for the recorded before/after evidence and project
+overview.
